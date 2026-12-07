@@ -56,10 +56,22 @@ sabit katsayı küçüldü.
 
 ## 5. Sonuç
 
-`python -m bench.run` -> `docs/results/portscan_optimization.csv` ve
-`docs/figures/portscan_optimization.png`. Hızlanma, olay sayısından bağımsız
-olarak sabit bir kat çıkıyor; bu da değişikliğin karmaşıklık sınıfını değil sabit
-katsayıyı iyileştirdiğinin doğrulaması.
+Ölçüm ortamı: MacBook Air (M1, 2020), 8 GB RAM, Python 3.13.6.
+Komut: `python -m bench.run` (her ölçüm 3 tekrarın en iyisi).
+
+| Olay sayısı | Önce (metin anahtar) | Sonra (tam sayı anahtar) | Hızlanma |
+|---|---|---|---|
+| 10.761 | 239,6 ms | 70,1 ms | **3,42×** |
+| 50.761 | 1.142,2 ms | 337,4 ms | **3,39×** |
+| 100.761 | 2.297,0 ms | 679,7 ms | **3,38×** |
+
+Ham veri: `docs/results/portscan_optimization.csv`,
+grafik: `docs/figures/portscan_optimization.png`.
+
+Hızlanma olay sayısından bağımsız olarak ~3,4 katta sabit kalıyor. Süre her iki
+sürümde de olay sayısıyla doğrusal artıyor (10 kat olay -> ~10 kat süre). Yani
+değişiklik **karmaşıklık sınıfını değil, sabit katsayıyı** iyileştirdi; olay
+başına maliyet amortize O(1) olarak kaldı.
 
 ## Ders
 
