@@ -31,3 +31,10 @@ def test_event_rejects_bad_port():
 def test_event_rejects_bad_status():
     with pytest.raises(ValueError):
         Event(0.0, "10.0.0.5", "10.0.0.1", 80, "HTTP", "/", "MAYBE")
+
+
+def test_event_caches_integer_ips_but_ignores_them_in_equality():
+    e = Event(1.0, "10.0.0.5", "10.0.0.1", 22, "SSH", "", "OK")
+    assert e.src_ip_int == ip_to_int("10.0.0.5")
+    assert e.dst_ip_int == ip_to_int("10.0.0.1")
+    assert "src_ip_int" not in repr(e)

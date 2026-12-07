@@ -6,7 +6,7 @@ her dedektör aynı Event nesnesini alır.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 CSV_HEADER = ["timestamp", "src_ip", "dst_ip", "dst_port", "protocol", "payload", "status"]
 VALID_PROTOCOLS = {"TCP", "UDP", "HTTP", "SSH", "ICMP"}
@@ -59,25 +59,22 @@ class Event:
     protocol: str  # TCP / UDP / HTTP / SSH / ICMP
     payload: str  # istek içeriği (HTTP yolu, sorgu vb.); boş olabilir
     status: str  # OK / FAIL (giriş denemesi sonucu vb.)
+    # IP'lerin tam sayı hali: bir kez hesaplanıp saklanır (optimizasyon, bkz. docs/optimization.md).
+    # Karşılaştırmaya ve ekrana basmaya katılmaz; yalnızca hızlı anahtar olarak kullanılır.
+    src_ip_int: int = field(init=False, repr=False, compare=False)
+    dst_ip_int: int = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
-        # Doğrulama: bozuk satırlar sistemin içine girmesin.
-        ip_to_int(self.src_ip)
-        ip_to_int(self.dst_ip)
+        # Doğrulama: bozuk satırlar sistemin içine girmesin. ip_to_int geçersiz IP'de
+        # ValueError fırlatır; sonucu da atmak yerine saklıyoruz.
+        self.src_ip_int = ip_to_int(self.src_ip)
+        self.dst_ip_int = ip_to_int(self.dst_ip)
         if not 0 <= self.dst_port <= 65535:
             raise ValueError(f"Geçersiz port: {self.dst_port}")
         if self.protocol not in VALID_PROTOCOLS:
             raise ValueError(f"Geçersiz protokol: {self.protocol}")
         if self.status not in VALID_STATUSES:
             raise ValueError(f"Geçersiz durum: {self.status}")
-
-    @property
-    def src_ip_int(self) -> int:
-        return ip_to_int(self.src_ip)
-
-    @property
-    def dst_ip_int(self) -> int:
-        return ip_to_int(self.dst_ip)
 
     def to_row(self) -> list[str]:
         """CSV'ye yazılacak satır (CSV_HEADER sırasıyla)."""

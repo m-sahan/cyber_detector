@@ -48,3 +48,18 @@ def test_lookup_benchmark_smoke():
     rows = bench_lookup([200], lookups=20)
     assert len(rows) == 1 and rows[0][0] == 200
     assert all(isinstance(x, float) and x > 0 for x in rows[0][1:])
+
+
+def test_optimized_port_scan_gives_identical_alerts():
+    """Optimizasyon davranışı değiştirmemeli: eski ve yeni dedektör aynı alarmları üretmeli."""
+    from bench.baselines import StringKeyPortScanDetector
+
+    from cyber_detector.detect.graph_detectors import PortScanDetector
+    from cyber_detector.generator import LogGenerator
+
+    events = LogGenerator(seed=42).generate(10_000)
+    old, new = StringKeyPortScanDetector(), PortScanDetector()
+    old_alerts = [a for e in events for a in old.process(e)]
+    new_alerts = [a for e in events for a in new.process(e)]
+    assert old_alerts == new_alerts
+    assert len(new_alerts) == 1

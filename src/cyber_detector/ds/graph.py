@@ -18,12 +18,13 @@ Karmaşıklık
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Hashable, Iterator
 
 from cyber_detector.ds.hash_table import HashTable
 from cyber_detector.ds.queue import Queue
 
-_Adj = HashTable[str, HashTable[str, int]]
+Node = Hashable  # düğüm: str ("10.0.0.5") ya da daha hızlısı int
+_Adj = HashTable[Node, HashTable[Node, int]]
 
 
 class Graph:
@@ -33,7 +34,7 @@ class Graph:
         self._edges = 0
 
     # ---------------------------------------------------------------- edges
-    def add_edge(self, u: str, v: str, weight: int = 1) -> None:
+    def add_edge(self, u: Node, v: Node, weight: int = 1) -> None:
         """u -> v kenarını ekler; varsa ağırlığını artırır."""
         out_u = self._neighbors(self._out, u, create=True)
         if v in out_u:
@@ -45,7 +46,7 @@ class Graph:
         in_v = self._neighbors(self._in, v, create=True)
         in_v[u] = out_u[v]
 
-    def remove_edge(self, u: str, v: str) -> None:
+    def remove_edge(self, u: Node, v: Node) -> None:
         out_u = self._out.get(u, None)
         if out_u is None or v not in out_u:
             raise KeyError((u, v))
@@ -53,7 +54,7 @@ class Graph:
         self._in[v].remove(u)
         self._edges -= 1
 
-    def decrement_edge(self, u: str, v: str) -> None:
+    def decrement_edge(self, u: Node, v: Node) -> None:
         """Ağırlığı 1 azaltır; 0 olursa kenarı siler."""
         out_u = self._out[u]
         if out_u[v] <= 1:
@@ -62,31 +63,31 @@ class Graph:
             out_u[v] -= 1
             self._in[v][u] = out_u[v]
 
-    def has_edge(self, u: str, v: str) -> bool:
+    def has_edge(self, u: Node, v: Node) -> bool:
         out_u = self._out.get(u, None)
         return out_u is not None and v in out_u
 
-    def weight(self, u: str, v: str) -> int:
+    def weight(self, u: Node, v: Node) -> int:
         return self._out[u][v]
 
     # ---------------------------------------------------------------- queries
-    def out_degree(self, u: str) -> int:
+    def out_degree(self, u: Node) -> int:
         out_u = self._out.get(u, None)
         return 0 if out_u is None else len(out_u)
 
-    def in_degree(self, v: str) -> int:
+    def in_degree(self, v: Node) -> int:
         in_v = self._in.get(v, None)
         return 0 if in_v is None else len(in_v)
 
-    def successors(self, u: str) -> Iterator[str]:
+    def successors(self, u: Node) -> Iterator[Node]:
         out_u = self._out.get(u, None)
         return iter(()) if out_u is None else iter(out_u)
 
-    def predecessors(self, v: str) -> Iterator[str]:
+    def predecessors(self, v: Node) -> Iterator[Node]:
         in_v = self._in.get(v, None)
         return iter(()) if in_v is None else iter(in_v)
 
-    def nodes(self) -> Iterator[str]:
+    def nodes(self) -> Iterator[Node]:
         return iter(self._out)
 
     @property
@@ -98,21 +99,21 @@ class Graph:
         return self._edges
 
     # -------------------------------------------------------------- traversal
-    def _undirected_neighbors(self, u: str) -> Iterator[str]:
+    def _undirected_neighbors(self, u: Node) -> Iterator[Node]:
         yield from self.successors(u)
         yield from self.predecessors(u)
 
-    def bfs(self, start: str, directed: bool = True) -> list[str]:
+    def bfs(self, start: Node, directed: bool = True) -> list[Node]:
         """Genişlik öncelikli arama: start'tan ulaşılabilen düğümler, mesafe sırasıyla.
 
         ``directed=False`` ise kenar yönü yok sayılır (kim kiminle temas etti?).
         """
         if start not in self._out:
             return []
-        visited: HashTable[str, bool] = HashTable()
+        visited: HashTable[Node, bool] = HashTable()
         visited[start] = True
-        order: list[str] = []
-        queue: Queue[str] = Queue()
+        order: list[Node] = []
+        queue: Queue[Node] = Queue()
         queue.enqueue(start)
         while not queue.is_empty():
             u = queue.dequeue()
@@ -124,10 +125,10 @@ class Graph:
                     queue.enqueue(v)
         return order
 
-    def connected_components(self) -> list[list[str]]:
+    def connected_components(self) -> list[list[Node]]:
         """Yön gözetmeksizin birbirine bağlı düğüm grupları. O(V + E)."""
-        seen: HashTable[str, bool] = HashTable()
-        components: list[list[str]] = []
+        seen: HashTable[Node, bool] = HashTable()
+        components: list[list[Node]] = []
         for node in self.nodes():
             if node in seen:
                 continue
@@ -139,7 +140,7 @@ class Graph:
 
     # ---------------------------------------------------------------- helpers
     @staticmethod
-    def _neighbors(table: _Adj, node: str, create: bool) -> HashTable[str, int]:
+    def _neighbors(table: _Adj, node: Node, create: bool) -> HashTable[Node, int]:
         nbrs = table.get(node, None)
         if nbrs is None and create:
             nbrs = HashTable(capacity=4)
@@ -165,9 +166,9 @@ class TemporalGraph(Graph):
         if window_sec <= 0:
             raise ValueError("window_sec must be positive")
         self.window = window_sec
-        self._timeline: Queue[tuple[float, str, str]] = Queue()
+        self._timeline: Queue[tuple[float, Node, Node]] = Queue()
 
-    def add_connection(self, u: str, v: str, timestamp: float) -> None:
+    def add_connection(self, u: Node, v: Node, timestamp: float) -> None:
         self.expire(timestamp)
         self.add_edge(u, v)
         self._timeline.enqueue((timestamp, u, v))

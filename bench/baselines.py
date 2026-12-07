@@ -8,6 +8,11 @@ sürümünü yazıyoruz; yerleşik sürümler yalnızca "referans" olarak göste
 
 from __future__ import annotations
 
+from cyber_detector import config
+from cyber_detector.detect.alert import Alert, Cooldown
+from cyber_detector.ds.graph import TemporalGraph
+from cyber_detector.event import Event
+
 
 class LinearTable:
     """Sırasız liste, doğrusal arama. get: O(n)."""
@@ -112,3 +117,39 @@ class AdjacencyMatrix:
         """Satırdaki 1'leri say: O(V)."""
         start = u * self.n
         return sum(self._cells[start : start + self.n])
+
+
+class StringKeyPortScanDetector:
+    """Port tarama dedektörünün OPTİMİZASYON ÖNCESİ hali (metin anahtarlı graf).
+
+    Öncesi/sonrası karşılaştırmasını aynı makinede, aynı anda yapabilmek için
+    saklanıyor. Mantık birebir aynı; tek fark graf düğümlerinin türü.
+    """
+
+    name = "port_scan_str"
+
+    def __init__(
+        self,
+        window_sec: float = config.PORT_SCAN_WINDOW_SEC,
+        min_ports: int = config.PORT_SCAN_MIN_PORTS,
+    ) -> None:
+        self.min_ports = min_ports
+        self.graph = TemporalGraph(window_sec)
+        self._cooldown = Cooldown(window_sec * 6)
+
+    def process(self, event: Event) -> list[Alert]:
+        target = f"{event.dst_ip}:{event.dst_port}"
+        self.graph.add_connection(event.src_ip, target, event.timestamp)
+        fan_out = self.graph.out_degree(event.src_ip)
+        if fan_out >= self.min_ports and self._cooldown.allow(event.src_ip, event.timestamp):
+            return [
+                Alert(
+                    "PORT_SCAN",
+                    event.src_ip,
+                    event.dst_ip,
+                    event.timestamp,
+                    config.SEVERITY["PORT_SCAN"],
+                    f"{fan_out} farklı port / {self.graph.window:g} sn",
+                )
+            ]
+        return []

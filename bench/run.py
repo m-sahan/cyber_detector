@@ -24,11 +24,19 @@ import tracemalloc
 from collections.abc import Callable
 from pathlib import Path
 
-from bench.baselines import AdjacencyMatrix, LinearTable, SortedArrayTable, naive_multi_search
+from bench.baselines import (
+    AdjacencyMatrix,
+    LinearTable,
+    SortedArrayTable,
+    StringKeyPortScanDetector,
+    naive_multi_search,
+)
+from cyber_detector.detect.graph_detectors import PortScanDetector
 from cyber_detector.ds.graph import Graph
 from cyber_detector.ds.hash_table import HashTable
 from cyber_detector.ds.heap import Heap, top_k
 from cyber_detector.ds.trie import AhoCorasick, Trie
+from cyber_detector.generator import LogGenerator
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "docs" / "results"
@@ -189,6 +197,29 @@ def bench_topk(sizes: list[int], k: int = 10) -> list[list[object]]:
     return [_topk_row(n, k, rng) for n in sizes]
 
 
+# ------------------------------------------------------------- 5. optimization
+def _portscan_row(n: int) -> list[object]:
+    events = LogGenerator(seed=42).generate(n)
+
+    def timed(factory: Callable[[], object]) -> float:
+        def run() -> None:
+            det = factory()
+            for e in events:
+                det.process(e)  # type: ignore[attr-defined]
+
+        return best_time(run) * 1e3
+
+    return [len(events), timed(StringKeyPortScanDetector), timed(PortScanDetector)]
+
+
+def bench_portscan(sizes: list[int]) -> list[list[object]]:
+    """Port tarama dedektörü: metin anahtarlı graf (önce) vs tam sayı anahtarlı (sonra).
+
+    Sonuç: dedektörün tüm olayları işleme süresi, ms.
+    """
+    return [_portscan_row(n) for n in sizes]
+
+
 # ---------------------------------------------------------------------- figures
 # Kategorik palet (sabit sırada): mavi, turuncu, su yeşili, sarı.
 # Renk tek başına anlam taşımasın diye her seri ayrıca farklı işaretçi kullanır.
@@ -277,6 +308,13 @@ def main(argv: list[str] | None = None) -> None:
     print_table("En büyük 10 — ms", h4, r4)
     write_csv("topk", h4, r4)
 
+    h5 = ["olay", "Önce_str_ms", "Sonra_int_ms"]
+    r5 = bench_portscan([5_000, 20_000] if q else [10_000, 50_000, 100_000])
+    print_table("Port tarama optimizasyonu — ms", h5, r5)
+    for row in r5:
+        print(f"  {row[0]:>10,} olay: {row[1] / row[2]:.2f}x hızlanma")
+    write_csv("portscan_optimization", h5, r5)
+
     if not args.no_plots:
         plot(
             "lookup",
@@ -339,6 +377,18 @@ def main(argv: list[str] | None = None) -> None:
                 ("Heap ile tam sıralama O(n log n)", [r[2] for r in r4]),
                 ("sorted (C, referans)", [r[3] for r in r4]),
             ],
+        )
+        plot(
+            "portscan_optimization",
+            "Port tarama dedektörü: optimizasyon öncesi / sonrası",
+            "olay sayısı",
+            "ms",
+            [r[0] for r in r5],
+            [
+                ("Önce: metin anahtar", [r[1] for r in r5]),
+                ("Sonra: tam sayı anahtar", [r[2] for r in r5]),
+            ],
+            reference_last=False,
         )
         print(f"\nGrafikler: {FIGURES}")
     print(f"Ham veriler: {RESULTS}")

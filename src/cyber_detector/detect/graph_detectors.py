@@ -43,9 +43,13 @@ class PortScanDetector:
         self._cooldown = Cooldown(window_sec * 6)
 
     def process(self, event: Event) -> list[Alert]:
-        target = f"{event.dst_ip}:{event.dst_port}"
-        self.graph.add_connection(event.src_ip, target, event.timestamp)
-        fan_out = self.graph.out_degree(event.src_ip)
+        # Düğümler metin değil tam sayı: hedef = (IP << 16) | port, 48 bitlik tek sayı.
+        # Profiling, metin anahtarların hash'lenmesinin sürenin yarısını yediğini gösterdi;
+        # tam sayı hash'i tek çarpma işlemidir. (Ayrıntı: docs/optimization.md)
+        src = event.src_ip_int
+        target = (event.dst_ip_int << 16) | event.dst_port
+        self.graph.add_connection(src, target, event.timestamp)
+        fan_out = self.graph.out_degree(src)
         if fan_out >= self.min_ports and self._cooldown.allow(event.src_ip, event.timestamp):
             return [
                 Alert(
