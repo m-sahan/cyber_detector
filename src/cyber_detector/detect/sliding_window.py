@@ -18,7 +18,7 @@ Bellek: yalnızca pencere içindeki olaylar tutulur, eskiler düşer.
 from __future__ import annotations
 
 from cyber_detector import config
-from cyber_detector.detect.alert import Alert
+from cyber_detector.detect.alert import Alert, Cooldown
 from cyber_detector.ds.hash_table import HashTable
 from cyber_detector.ds.queue import Queue
 from cyber_detector.event import Event
@@ -50,26 +50,7 @@ class SlidingWindowCounter:
         return 0 if q is None else len(q)
 
 
-class _CooldownMixin:
-    """Aynı IP için her olayda yeniden alarm üretmeyi engeller.
-
-    Brute-force süren bir saldırganın 40 denemesi 30 ayrı alarm değil,
-    tek alarm olmalı. Bir alarmdan sonra ``cooldown`` saniye susulur.
-    """
-
-    def _init_cooldown(self, cooldown_sec: float) -> None:
-        self._cooldown = cooldown_sec
-        self._last_alert: HashTable[str, float] = HashTable()
-
-    def _should_alert(self, key: str, timestamp: float) -> bool:
-        last = self._last_alert.get(key, None)
-        if last is not None and timestamp - last < self._cooldown:
-            return False
-        self._last_alert[key] = timestamp
-        return True
-
-
-class BruteForceDetector(_CooldownMixin):
+class BruteForceDetector:
     """Kısa sürede çok sayıda başarısız giriş yapan IP'yi yakalar."""
 
     name = "brute_force"
@@ -81,13 +62,13 @@ class BruteForceDetector(_CooldownMixin):
     ) -> None:
         self.max_fails = max_fails
         self._fails = SlidingWindowCounter(window_sec)
-        self._init_cooldown(window_sec)
+        self._cooldown = Cooldown(window_sec)
 
     def process(self, event: Event) -> list[Alert]:
         if event.status != "FAIL" or event.protocol not in ("SSH", "HTTP"):
             return []
         fails = self._fails.add(event.src_ip, event.timestamp)
-        if fails > self.max_fails and self._should_alert(event.src_ip, event.timestamp):
+        if fails > self.max_fails and self._cooldown.allow(event.src_ip, event.timestamp):
             return [
                 Alert(
                     "BRUTE_FORCE",
@@ -101,7 +82,7 @@ class BruteForceDetector(_CooldownMixin):
         return []
 
 
-class FloodDetector(_CooldownMixin):
+class FloodDetector:
     """Tek IP'den saniyede aşırı istek (uygulama katmanı seli)."""
 
     name = "flood"
@@ -113,11 +94,11 @@ class FloodDetector(_CooldownMixin):
     ) -> None:
         self.max_requests = max_requests
         self._requests = SlidingWindowCounter(window_sec)
-        self._init_cooldown(window_sec * 10)
+        self._cooldown = Cooldown(window_sec * 10)
 
     def process(self, event: Event) -> list[Alert]:
         count = self._requests.add(event.src_ip, event.timestamp)
-        if count > self.max_requests and self._should_alert(event.src_ip, event.timestamp):
+        if count > self.max_requests and self._cooldown.allow(event.src_ip, event.timestamp):
             return [
                 Alert(
                     "FLOOD",
