@@ -3,6 +3,7 @@
 cyber-detector generate --events 10000          # veri üret
 cyber-detector detect   --input data/events.csv # dosyadaki olayları tara
 cyber-detector evaluate --events 10000          # üret + tara + doğruluğu ölç
+cyber-detector demo     --speed 20              # canlı pano
 """
 
 from __future__ import annotations
@@ -46,6 +47,16 @@ def cmd_evaluate(args: argparse.Namespace) -> None:
     print(result.summary())
 
 
+def cmd_demo(args: argparse.Namespace) -> None:
+    from cyber_detector.demo import run_demo  # yalnızca demo istenince yükle
+
+    gen = generator.LogGenerator(seed=args.seed)
+    events = gen.generate(args.events)
+    engine = run_demo(events, speed=args.speed)
+    print("\nDemo bitti. Doğruluk:\n")
+    print(evaluate(engine.history, gen.truth).summary())
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="cyber-detector", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -64,6 +75,11 @@ def main(argv: list[str] | None = None) -> None:
     p_eval.add_argument("--events", type=int, default=10_000)
     p_eval.add_argument("--seed", type=int, default=42)
 
+    p_demo = sub.add_parser("demo", help="canlı terminal panosu")
+    p_demo.add_argument("--events", type=int, default=10_000)
+    p_demo.add_argument("--seed", type=int, default=42)
+    p_demo.add_argument("--speed", type=float, default=20.0, help="kaç kat hızlı oynatılsın")
+
     args = parser.parse_args(argv)
     if args.command == "generate":
         generator.main(
@@ -73,6 +89,8 @@ def main(argv: list[str] | None = None) -> None:
         cmd_detect(args)
     elif args.command == "evaluate":
         cmd_evaluate(args)
+    elif args.command == "demo":
+        cmd_demo(args)
 
 
 if __name__ == "__main__":
