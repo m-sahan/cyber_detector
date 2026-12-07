@@ -20,6 +20,9 @@ DDOS_MIN_SOURCES = 50
 FLOOD_WINDOW_SEC = 1
 FLOOD_MAX_REQUESTS = 100
 
+# --- İç ağ: DDoS sayımında hariç tutulur (çalışanların yoğun trafiği saldırı değildir) ---
+INTERNAL_NETWORKS = ["10.0.0.0/8", "192.168.0.0/16", "172.16.0.0/12"]
+
 # --- Zararlı içerik imzaları (Trie'ye eklenecek) ---
 # Karşılaştırma büyük/küçük harf duyarsız yapılacak, bu yüzden hepsi küçük harf.
 MALICIOUS_SIGNATURES = [
