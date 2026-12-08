@@ -58,7 +58,7 @@ class PortScanDetector:
                     event.dst_ip,
                     event.timestamp,
                     config.SEVERITY["PORT_SCAN"],
-                    f"{fan_out} farklı port / {self.graph.window:g} sn",
+                    f"{fan_out} distinct ports / {self.graph.window:g} s",
                 )
             ]
         return []
@@ -97,7 +97,7 @@ class DDoSDetector:
                     event.dst_ip,
                     event.timestamp,
                     config.SEVERITY["DDOS"],
-                    f"{fan_in} farklı dış kaynak / {self.graph.window:g} sn",
+                    f"{fan_in} distinct external sources / {self.graph.window:g} s",
                 )
             ]
         return []

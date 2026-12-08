@@ -50,7 +50,7 @@ class SignatureDetector:
                     event.dst_ip,
                     event.timestamp,
                     config.SEVERITY["MALICIOUS_PAYLOAD"],
-                    f"imza: {', '.join(found)}",
+                    f"signature: {', '.join(found)}",
                 )
             ]
         return []
@@ -83,9 +83,9 @@ class BlacklistDetector:
 
     def reason(self, ip: str) -> str | None:
         if ip in self._ips:
-            return "kara listedeki IP"
+            return "blacklisted IP"
         block = self._subnets.longest_match(ip)
-        return f"kara listedeki ağ {block}" if block else None
+        return f"blacklisted network {block}" if block else None
 
     def process(self, event: Event) -> list[Alert]:
         why = self.reason(event.src_ip)

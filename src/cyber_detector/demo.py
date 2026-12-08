@@ -57,7 +57,7 @@ def render(state: DemoState, color: bool = True, width: int = 78) -> str:
     """Panonun tamamını tek bir metin olarak üretir."""
     eng = state.engine
     lines: list[str] = []
-    title = " GERÇEK ZAMANLI SİBER SALDIRI TESPİT SİSTEMİ "
+    title = " REAL-TIME CYBERATTACK DETECTION SYSTEM "
     lines.append(_paint(title.center(width, "═"), "bold", color))
 
     # --- durum satırı ve ilerleme çubuğu
@@ -67,17 +67,17 @@ def render(state: DemoState, color: bool = True, width: int = 78) -> str:
     filled = int(bar_len * ratio)
     bar = "█" * filled + "░" * (bar_len - filled)
     lines.append(
-        f" Saat {_clock(state.sim_time)}  │  Olay {state.processed:>8,}/{state.total:,}"
-        f"  │  {state.events_per_sec:>6,.0f} olay/sn  │  Alarm {len(eng.history)}"
+        f" Clock {_clock(state.sim_time)}  │  Events {state.processed:>8,}/{state.total:,}"
+        f"  │  {state.events_per_sec:>6,.0f} events/s  │  Alerts {len(eng.history)}"
     )
     lines.append(f" [{bar}] {ratio:4.0%}")
     lines.append("")
 
     # --- son alarmlar (en yeni üstte)
-    lines.append(_paint(" SON ALARMLAR", "bold", color))
+    lines.append(_paint(" LATEST ALERTS", "bold", color))
     recent = eng.history[-8:][::-1]
     if not recent:
-        lines.append(_paint("   henüz alarm yok — trafik normal", "green", color))
+        lines.append(_paint("   no alerts yet — traffic is normal", "green", color))
     for a in recent:
         sev = _paint(f"[{a.severity}]", _severity_color(a.severity), color)
         lines.append(
@@ -87,11 +87,11 @@ def render(state: DemoState, color: bool = True, width: int = 78) -> str:
     lines.append("")
 
     # --- en aktif IP'ler (heap tabanlı top-k)
-    lines.append(_paint(" EN AKTİF 5 IP", "bold", color))
+    lines.append(_paint(" TOP 5 ACTIVE IPS", "bold", color))
     alerted = {a.src_ip for a in eng.history}
     for ip, s in eng.top_talkers(5):
         mark = _paint(" ⚠", "red", color) if ip in alerted else ""
-        lines.append(f"   {ip:<16} {s.requests:>7,} istek  {s.fails:>5} başarısız{mark}")
+        lines.append(f"   {ip:<16} {s.requests:>7,} requests  {s.fails:>5} failed{mark}")
     lines.append("═" * width)
     return "\n".join(lines)
 

@@ -107,4 +107,4 @@ def test_cli_generate_then_detect(tmp_path, capsys):
     main(["generate", "--events", "2000", "--out", str(tmp_path)])
     main(["detect", "--input", str(tmp_path / "events.csv"), "--profile"])
     out = capsys.readouterr().out
-    assert "BRUTE_FORCE" in out and "Dedektör başına süre" in out
+    assert "BRUTE_FORCE" in out and "Time per detector" in out

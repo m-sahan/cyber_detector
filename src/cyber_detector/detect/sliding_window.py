@@ -76,7 +76,7 @@ class BruteForceDetector:
                     event.dst_ip,
                     event.timestamp,
                     config.SEVERITY["BRUTE_FORCE"],
-                    f"{fails} başarısız giriş / {self._fails.window:g} sn",
+                    f"{fails} failed logins / {self._fails.window:g} s",
                 )
             ]
         return []
@@ -106,7 +106,7 @@ class FloodDetector:
                     event.dst_ip,
                     event.timestamp,
                     config.SEVERITY["FLOOD"],
-                    f"{count} istek / {self._requests.window:g} sn",
+                    f"{count} requests / {self._requests.window:g} s",
                 )
             ]
         return []

@@ -233,8 +233,8 @@ def main(argv: list[str] | None = None) -> None:
     write_events(events, args.out / "events.csv")
     write_truth(gen.truth, args.out / "ground_truth.csv")
 
-    print(f"{len(events):,} olay yazıldı  -> {args.out / 'events.csv'}")
-    print(f"{len(gen.truth)} saldırı kaydı  -> {args.out / 'ground_truth.csv'}")
+    print(f"{len(events):,} events written  -> {args.out / 'events.csv'}")
+    print(f"{len(gen.truth)} attack records -> {args.out / 'ground_truth.csv'}")
 
 
 if __name__ == "__main__":
