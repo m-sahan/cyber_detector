@@ -71,7 +71,15 @@ class AttackRecord:
 class LogGenerator:
     """Tohum (seed) verildiğinde her çalıştırmada birebir aynı veriyi üretir."""
 
-    def __init__(self, seed: int = 42, duration_sec: float = 600.0) -> None:
+    def __init__(
+        self,
+        seed: int = 42,
+        duration_sec: float = 600.0,
+        start_time: float = START_TIME,
+    ) -> None:
+        # start_time shifts the whole log in time. The default is fixed so files and
+        # benchmarks stay reproducible; the web interface passes "now" instead.
+        self.start_time = start_time
         self.rng = random.Random(seed)  # global random'a dokunmuyoruz: yan etki yok
         self.duration = duration_sec
         self.truth: list[AttackRecord] = []
@@ -80,7 +88,7 @@ class LogGenerator:
     def _time_in(self, start: float, length: float) -> float:
         # Milisaniyeye yuvarla: gerçek loglar da ms hassasiyetinde ve CSV'ye 3 ondalıkla
         # yazıyoruz. Yuvarlamazsak dosyadan okunan olay, üretilen olaydan farklı olur.
-        return round(START_TIME + start + self.rng.uniform(0, length), 3)
+        return round(self.start_time + start + self.rng.uniform(0, length), 3)
 
     def _random_client(self) -> str:
         return CLIENT_SUBNET + str(self.rng.randint(1, 200))

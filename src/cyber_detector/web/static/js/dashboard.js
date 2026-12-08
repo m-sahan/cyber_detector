@@ -35,9 +35,15 @@
 
   const pad = (n) => String(n).padStart(2, "0");
 
+  // All times are shown in the viewer's own time zone, so they match the wall clock.
+  const timeFmt = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  });
+  const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const zoneName = Intl.DateTimeFormat().resolvedOptions().timeZone || "local time";
+
   function clock(ts) {
-    const d = new Date(ts * 1000);
-    return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+    return timeFmt.format(new Date(ts * 1000));
   }
 
   function elapsed(sec) {
@@ -207,8 +213,17 @@
     );
   }
 
+  function drawNow() {
+    const now = new Date();
+    $("fig-now").textContent = timeFmt.format(now);
+    $("fig-now-sub").textContent = `${dateFmt.format(now)} · ${zoneName}`;
+  }
+
   function drawFigures() {
     $("fig-clock").textContent = clock(status.sim_time);
+    $("fig-clock-sub").textContent = `${dateFmt.format(new Date(status.sim_time * 1000))} · replay ${nf.format(
+      Math.round(status.speed),
+    )}×`;
     $("fig-processed").textContent = nf.format(status.processed);
     $("fig-total").textContent = `/ ${nf.format(status.total)}`;
     $("fig-alerts").textContent = nf.format(status.alert_count);
@@ -239,6 +254,8 @@
       drawFigures();
       drawTalkers();
       drawTimeline();
+      window.__dashboardReady = true;
+      document.dispatchEvent(new Event("dashboard:ready"));
       setConnection(status.finished ? "done" : "live", status.finished ? "Stream complete" : "Live");
     } catch (err) {
       setConnection("offline", "Server unreachable");
@@ -248,5 +265,7 @@
   }
 
   window.addEventListener("resize", () => status && drawTimeline());
+  drawNow();
+  setInterval(drawNow, 1000);
   poll();
 })();

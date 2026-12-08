@@ -61,7 +61,7 @@ class DetectionService:
         self._start_time = events[0].timestamp if events else 0.0
         self._end_time = events[-1].timestamp if events else 0.0
         self._sim_now = self._start_time
-        self._last_rate = 0.0  # events/s in the last tick (simulation time)
+        self._last_rate = 0.0  # events processed per real second in the last tick
 
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
@@ -78,7 +78,7 @@ class DetectionService:
                 self._engine.process(self._events[self._next])
                 self._next += 1
             processed = self._next - before
-            self._last_rate = processed / self._step
+            self._last_rate = processed / self._refresh
             return processed
 
     def start(self) -> None:
@@ -133,6 +133,7 @@ class DetectionService:
                 "processed": self._next,
                 "total": len(self._events),
                 "events_per_sec": self._last_rate,
+                "speed": self._step / self._refresh,  # simulated seconds per real second
                 "alert_count": len(eng.history),
                 "alerts_by_type": by_type,
                 "top_talkers": talkers,

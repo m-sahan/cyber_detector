@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import secrets
+import time
 from collections.abc import Mapping
 from typing import Any
 
@@ -33,6 +34,7 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
         SECRET_KEY=os.environ.get("CYBER_SECRET_KEY") or secrets.token_hex(32),
         DETECTION_EVENTS=10_000,  # normal-traffic events (attacks are added on top)
         DETECTION_SEED=42,
+        DETECTION_START=None,  # epoch seconds the log starts at; None means "now"
         DETECTION_SPEED=20.0,  # playback speed multiplier
         DETECTION_REFRESH=0.25,  # four ticks per second
         DETECTION_AUTOSTART=False,  # `serve` turns this on; tests leave it off
@@ -40,7 +42,12 @@ def create_app(test_config: Mapping[str, Any] | None = None) -> Flask:
     if test_config is not None:
         app.config.update(test_config)
 
-    generator = LogGenerator(seed=app.config["DETECTION_SEED"])
+    # The traffic is synthetic, but its timeline starts at the moment the server starts,
+    # so dates and clock times on screen match the real calendar.
+    start = app.config["DETECTION_START"]
+    if start is None:
+        start = time.time()
+    generator = LogGenerator(seed=app.config["DETECTION_SEED"], start_time=start)
     events = generator.generate(app.config["DETECTION_EVENTS"])
     service = DetectionService(
         events,

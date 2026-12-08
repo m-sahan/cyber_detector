@@ -1,6 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Real-Time Cyberattack Detection{% endblock %}
 {% block content %}
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <svg class="boot-logo" viewBox="0 0 16 16" width="96" height="96" aria-hidden="true">
+      <rect id="boot-sq-0" x="1" y="1" width="6" height="6"/>
+      <rect id="boot-sq-1" x="9" y="1" width="6" height="6"/>
+      <rect id="boot-sq-2" x="1" y="9" width="6" height="6"/>
+      <rect id="boot-sq-3" x="9" y="9" width="6" height="6"/>
+    </svg>
+    <p class="boot-title">Cyber Detector</p>
+    <p id="boot-line" class="boot-line">Starting</p>
+    <div class="boot-bar" aria-hidden="true"><span id="boot-fill"></span></div>
+  </div>
+
   <header class="head">
     <div class="brand">
       <svg class="logo" viewBox="0 0 16 16" width="34" height="34" aria-hidden="true">
@@ -20,15 +32,16 @@
   </header>
 
   <dl class="figures">
-    <div><dt>Simulation clock</dt><dd id="fig-clock">–</dd></div>
+    <div><dt>Current time</dt><dd id="fig-now">–</dd><small id="fig-now-sub"></small></div>
+    <div><dt>Log time</dt><dd id="fig-clock">–</dd><small id="fig-clock-sub"></small></div>
     <div><dt>Events processed</dt><dd><span id="fig-processed">–</span> <small id="fig-total"></small></dd></div>
     <div><dt>Alerts</dt><dd id="fig-alerts">–</dd></div>
-    <div><dt>Throughput</dt><dd><span id="fig-rate">–</span> <small>events/s</small></dd></div>
+    <div><dt>Ingest rate</dt><dd><span id="fig-rate">–</span> <small>events/s</small></dd></div>
   </dl>
 
   <section class="panel timeline" aria-labelledby="tl-title">
     <h2 id="tl-title">Alert timeline</h2>
-    <p class="hint">One lane per attack type. A mark's position is the alert's simulation time, in minutes and seconds from the start.</p>
+    <p class="hint">One lane per attack type. A mark's position is the alert's log time, in minutes and seconds from the start. The traffic is synthetic and replayed from the moment the server started.</p>
     <div id="timeline" role="img" aria-label="Alert timeline"></div>
   </section>
 
@@ -54,6 +67,7 @@
   <script type="application/json" id="catalog">{{ catalog|tojson }}</script>
 {% endblock %}
 {% block scripts %}
+  <script src="{{ url_for('static', filename='js/boot.js') }}"></script>
   <script src="{{ url_for('static', filename='js/pixels.js') }}"></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}

@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 pytest.importorskip("flask")
@@ -90,3 +92,22 @@ def test_status_top_parameter_is_clamped(client):
     assert len(client.get("/api/status?top=3").get_json()["top_talkers"]) == 0  # no events yet
     assert client.get("/api/status?top=-5").status_code == 200
     assert client.get("/api/status?top=9999").status_code == 200
+
+
+def test_log_starts_at_the_configured_time():
+    start = 1_800_000_000.0
+    app = create_app({"TESTING": True, "DETECTION_EVENTS": 100, "DETECTION_START": start})
+    data = app.test_client().get("/api/status").get_json()
+    assert start <= data["start_time"] <= start + 600  # first event lands inside the log window
+
+
+def test_log_starts_now_by_default():
+    before = time.time()
+    app = create_app({"TESTING": True, "DETECTION_EVENTS": 100})
+    data = app.test_client().get("/api/status").get_json()
+    assert before <= data["start_time"] <= time.time() + 600
+
+
+def test_status_reports_replay_speed():
+    app = create_app({"TESTING": True, "DETECTION_SPEED": 40.0})
+    assert app.test_client().get("/api/status").get_json()["speed"] == pytest.approx(40.0)

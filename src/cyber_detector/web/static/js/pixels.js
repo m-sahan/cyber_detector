@@ -1,5 +1,5 @@
 /* Pixel trail: moving the mouse lights up green cells on an invisible grid; each cell
- * fades out in under a second. Purely decorative, so it is skipped for people who
+ * fades out in under a second. It stays off the data panels. Purely decorative, so it is skipped for people who
  * prefer reduced motion and on touch screens. The canvas ignores pointer events.
  */
 (() => {
@@ -66,6 +66,8 @@
   window.addEventListener(
     "pointermove",
     (e) => {
+      // Keep data panels (tables, feed, timeline) clean: no trail over them.
+      if (e.target instanceof Element && e.target.closest(".panel")) return;
       spawn(e.clientX, e.clientY, performance.now());
       if (!frame) frame = requestAnimationFrame(draw);
     },

@@ -65,10 +65,11 @@ h2 { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 650; }
 
 /* ------------------------------------------------------------ figures */
 .figures { display: flex; flex-wrap: wrap; gap: 0.5rem 2.75rem; margin: 1.5rem 0 1.5rem; }
-.figures div { min-width: 7.5rem; }
+.figures > div { min-width: 7.5rem; }
 .figures dt { color: var(--muted); font-size: 0.82rem; }
 .figures dd { margin: 0; font: 600 1.7rem/1.25 var(--mono); letter-spacing: -0.02em; }
 .figures small { color: var(--muted); font: 400 0.82rem var(--sans); }
+.figures > div > small { display: block; margin-top: -0.15rem; }
 
 /* ------------------------------------------------------------ panels */
 .panel {
@@ -155,4 +156,31 @@ h2 { margin: 0 0 0.25rem; font-size: 1rem; font-weight: 650; }
   .columns { grid-template-columns: minmax(0, 1fr); }
   .figures { gap: 0.5rem 1.75rem; }
   .page { padding: 1.25rem 1rem 2.5rem; }
+}
+
+/* ------------------------------------------------------------ boot screen */
+.boot {
+  display: none;
+  position: fixed; inset: 0; z-index: 100;
+  flex-direction: column; align-items: center; justify-content: center; gap: 0.9rem;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 45%, rgba(40, 240, 127, 0.08), transparent 70%),
+    linear-gradient(rgba(40, 240, 127, 0.035) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgba(40, 240, 127, 0.035) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--bg);
+  transition: opacity 0.45s ease;
+}
+.js .boot { display: flex; }
+.boot.done { opacity: 0; pointer-events: none; }
+.booting { overflow: hidden; }
+
+.boot-logo rect { fill: #173a29; transition: fill 0.25s, filter 0.25s; }
+.boot-logo rect.lit { fill: var(--green); filter: drop-shadow(0 0 7px var(--green)); }
+.boot-title { margin: 0.4rem 0 0; font-size: 1.1rem; font-weight: 650; letter-spacing: 0.01em; }
+.boot-line { margin: 0; min-height: 1.4em; color: var(--muted); font: 0.85rem var(--mono); }
+.boot-bar { width: min(240px, 60vw); height: 3px; background: var(--line-hi); border-radius: 2px; overflow: hidden; }
+.boot-bar span { display: block; width: 0; height: 100%; background: var(--green); box-shadow: 0 0 8px var(--green); transition: width 0.35s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .boot, .boot-logo rect, .boot-bar span { transition: none; }
 }
