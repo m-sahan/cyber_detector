@@ -19,13 +19,21 @@ dev = [
     "pytest>=8",
     "pytest-cov>=5",
     "ruff>=0.6",
+    "flask>=3",  # web testleri için
 ]
 bench = [
     "matplotlib>=3.8",
 ]
+web = [
+    "flask>=3",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# Şablonlar ve statik dosyalar paketle birlikte dağıtılsın
+[tool.setuptools.package-data]
+"cyber_detector.web" = ["templates/**/*", "static/**/*"]
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
