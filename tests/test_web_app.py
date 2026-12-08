@@ -20,7 +20,7 @@ def test_health_returns_ok_json(client):
 def test_index_renders_html(client):
     resp = client.get("/")
     assert resp.status_code == 200
-    assert "Siber Saldırı" in resp.get_data(as_text=True)
+    assert "cyberattack" in resp.get_data(as_text=True).lower()
 
 
 def test_unknown_path_is_404(client):
@@ -41,3 +41,52 @@ def test_test_config_overrides_defaults():
 def test_secret_key_is_random_when_not_configured(monkeypatch):
     monkeypatch.delenv("CYBER_SECRET_KEY", raising=False)
     assert create_app().config["SECRET_KEY"] != create_app().config["SECRET_KEY"]
+
+
+def test_status_endpoint_returns_snapshot(client):
+    resp = client.get("/api/status")
+    assert resp.status_code == 200
+    data = resp.get_json()
+    assert data["processed"] == 0  # the engine does not start in test mode
+    assert data["running"] is False
+    assert data["total"] > 0
+
+
+def test_autostart_starts_background_thread():
+    app = create_app({"DETECTION_AUTOSTART": True, "DETECTION_EVENTS": 200})
+    service = app.extensions["detection"]
+    try:
+        assert service.running
+    finally:
+        service.stop()
+
+
+def test_dashboard_embeds_catalog_and_script(client):
+    html = client.get("/").get_data(as_text=True)
+    assert 'id="catalog"' in html
+    assert "js/dashboard.js" in html
+    assert "MALICIOUS_PAYLOAD" in html  # inside the catalog JSON
+
+
+def test_alerts_endpoint_is_empty_before_any_tick(client):
+    assert client.get("/api/alerts").get_json() == []
+
+
+def test_alerts_endpoint_returns_new_alerts_after_ticks():
+    app = create_app({"TESTING": True, "DETECTION_EVENTS": 2_000, "DETECTION_SPEED": 1000.0})
+    service = app.extensions["detection"]
+    for _ in range(1_000):
+        service.tick()
+    client = app.test_client()
+    everything = client.get("/api/alerts").get_json()
+    assert everything and everything[0]["id"] == 0
+    last = everything[-1]["id"]
+    assert client.get(f"/api/alerts?after={last}").get_json() == []
+    # an invalid value falls back to "everything"
+    assert client.get("/api/alerts?after=abc").get_json() == everything
+
+
+def test_status_top_parameter_is_clamped(client):
+    assert len(client.get("/api/status?top=3").get_json()["top_talkers"]) == 0  # no events yet
+    assert client.get("/api/status?top=-5").status_code == 200
+    assert client.get("/api/status?top=9999").status_code == 200

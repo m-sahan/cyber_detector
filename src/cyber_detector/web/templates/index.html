@@ -1,5 +1,59 @@
 {% extends "base.html" %}
+{% block title %}Real-Time Cyberattack Detection{% endblock %}
 {% block content %}
-  <h1>Gerçek Zamanlı Siber Saldırı Tespiti</h1>
-  <p class="muted">Sürüm {{ version }}. Arayüz yapım aşamasında.</p>
+  <header class="head">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 16 16" width="34" height="34" aria-hidden="true">
+        <rect x="1" y="1" width="6" height="6" class="on"/>
+        <rect x="9" y="1" width="6" height="6" class="off"/>
+        <rect x="1" y="9" width="6" height="6" class="off"/>
+        <rect x="9" y="9" width="6" height="6" class="on"/>
+      </svg>
+      <div>
+        <h1>Real-time cyberattack detection</h1>
+        <p class="sub">Hash tables, graphs and tries, built from scratch</p>
+      </div>
+    </div>
+    <p id="conn" class="conn" data-state="connecting">
+      <span class="conn-dot" aria-hidden="true"></span><span id="conn-text">Connecting</span>
+    </p>
+  </header>
+
+  <dl class="figures">
+    <div><dt>Simulation clock</dt><dd id="fig-clock">–</dd></div>
+    <div><dt>Events processed</dt><dd><span id="fig-processed">–</span> <small id="fig-total"></small></dd></div>
+    <div><dt>Alerts</dt><dd id="fig-alerts">–</dd></div>
+    <div><dt>Throughput</dt><dd><span id="fig-rate">–</span> <small>events/s</small></dd></div>
+  </dl>
+
+  <section class="panel timeline" aria-labelledby="tl-title">
+    <h2 id="tl-title">Alert timeline</h2>
+    <p class="hint">One lane per attack type. A mark's position is the alert's simulation time, in minutes and seconds from the start.</p>
+    <div id="timeline" role="img" aria-label="Alert timeline"></div>
+  </section>
+
+  <div class="columns">
+    <section class="panel" aria-labelledby="feed-title">
+      <h2 id="feed-title">Latest alerts</h2>
+      <ol id="feed" class="feed"></ol>
+      <p id="feed-empty" class="empty">No alerts yet. Traffic looks normal.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="talkers-title">
+      <h2 id="talkers-title">Top talkers</h2>
+      <table class="talkers">
+        <thead>
+          <tr><th scope="col">IP address</th><th scope="col" class="num">Requests</th><th scope="col" class="num">Failed</th></tr>
+        </thead>
+        <tbody id="talkers"></tbody>
+      </table>
+      <p class="hint">Top-k with our own heap: O(n log k).</p>
+    </section>
+  </div>
+
+  <script type="application/json" id="catalog">{{ catalog|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/pixels.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 {% endblock %}
