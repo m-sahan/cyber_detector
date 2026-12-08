@@ -4,7 +4,7 @@ cyber-detector generate --events 10000          # generate data
 cyber-detector detect   --input data/events.csv # scan the events in a file
 cyber-detector evaluate --events 10000          # generate + scan + measure accuracy
 cyber-detector demo     --speed 20              # live terminal dashboard
-cyber-detector serve    --port 5000             # web interface
+cyber-detector serve    --port 5001             # web interface
 """
 
 from __future__ import annotations
@@ -59,6 +59,23 @@ def cmd_demo(args: argparse.Namespace) -> None:
     print(evaluate(engine.history, gen.truth).summary())
 
 
+def _prepare_credentials(announce: bool) -> None:
+    """Makes sure both accounts have a password and shows generated ones once.
+
+    Passwords normally come from CYBER_ADMIN_PASSWORD / CYBER_ANALYST_PASSWORD. If one is
+    missing, a random one is generated and exported to the environment, so the debug
+    reloader's child process (which inherits it) keeps the same password across reloads.
+    """
+    import secrets
+
+    for role in ("ADMIN", "ANALYST"):
+        name = f"CYBER_{role}_PASSWORD"
+        if not os.environ.get(name):
+            os.environ[name] = secrets.token_urlsafe(12)
+            if announce:
+                print(f"  {role.lower():<8} password: {os.environ[name]}   (generated, shown once)")
+
+
 def cmd_serve(args: argparse.Namespace) -> None:
     try:
         from cyber_detector.web import create_app  # Flask is only needed for the web interface
@@ -72,6 +89,7 @@ def cmd_serve(args: argparse.Namespace) -> None:
     # üst süreç ve gerçekten hizmet veren alt süreç (WERKZEUG_RUN_MAIN=true).
     # Motoru yalnızca hizmet veren süreçte başlatıyoruz, üstte boşuna çalışmasın.
     serving = not args.debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true"
+    _prepare_credentials(announce=os.environ.get("WERKZEUG_RUN_MAIN") != "true")
     app = create_app({"DETECTION_AUTOSTART": serving})
     app.run(host=args.host, port=args.port, debug=args.debug)
 
@@ -101,7 +119,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p_srv = sub.add_parser("serve", help="start the web interface")
     p_srv.add_argument("--host", default="127.0.0.1", help="default: this computer only")
-    p_srv.add_argument("--port", type=int, default=5000)
+    p_srv.add_argument("--port", type=int, default=5001)
     p_srv.add_argument("--debug", action="store_true", help="development mode (auto-reload)")
 
     args = parser.parse_args(argv)

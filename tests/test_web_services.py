@@ -82,7 +82,17 @@ def test_alert_to_dict_has_json_friendly_fields(stream):
     service = DetectionService(stream, speed=100.0, refresh_sec=1.0)
     run_to_end(service)
     first = service.alerts_since()[0]
-    assert set(first) == {"id", "type", "src_ip", "dst_ip", "timestamp", "severity", "detail"}
+    assert set(first) == {
+        "id",
+        "type",
+        "src_ip",
+        "dst_ip",
+        "timestamp",
+        "severity",
+        "detail",
+        "live",
+        "wall_time",
+    }
     alert = service._engine.history[0]
     assert alert_to_dict(0, alert) == first
 
@@ -110,3 +120,25 @@ def test_snapshot_is_safe_while_thread_is_running(stream):
             service.alerts_since(-1)
     finally:
         service.stop()
+
+
+def test_live_alert_is_restamped_and_marked_live(stream):
+    from cyber_detector.detect.alert import Alert
+
+    service = DetectionService(stream, speed=1000.0)
+    for _ in range(5):
+        service.tick()
+    alert = Alert(
+        timestamp=0.0,
+        attack_type="BRUTE_FORCE",
+        src_ip="10.0.0.9",
+        dst_ip="127.0.0.1",
+        severity=3,
+        detail="login",
+    )
+    service.record_live_alert(alert, wall_time=1_234.5)
+    last = service.alerts_since(-1)[-1]
+    assert last["live"] is True
+    assert last["wall_time"] == 1_234.5
+    assert last["timestamp"] > 0.0  # restamped with replay time, not 0
+    assert service.snapshot()["alert_count"] >= 1

@@ -177,7 +177,9 @@
 
       const body = html("div");
       const head = html("div", "what", m.label);
-      head.appendChild(html("span", "when", clock(a.timestamp)));
+      // Live alerts come from real requests, so they show the real clock time.
+      head.appendChild(html("span", "when", clock(a.live ? a.wall_time : a.timestamp)));
+      if (a.live) head.appendChild(html("span", "live-tag", "live"));
       const route = a.src_ip === "*" ? `multiple sources → ${a.dst_ip}` : `${a.src_ip} → ${a.dst_ip}`;
       body.append(head, html("div", "who", route), html("div", "detail", a.detail));
       if (m.structure) {
@@ -238,6 +240,11 @@
   // ------------------------------------------------------------ polling loop
   async function getJson(url) {
     const res = await fetch(url, { headers: { Accept: "application/json" } });
+    if (res.status === 401) {
+      // the session expired or was ended elsewhere: go back to the sign-in page
+      window.location.assign("/login");
+      throw new Error("signed out");
+    }
     if (!res.ok) throw new Error(`${url}: ${res.status}`);
     return res.json();
   }

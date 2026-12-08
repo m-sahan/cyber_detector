@@ -1,5 +1,10 @@
-/* Runs in <head> before the page paints. It marks the document as script-capable so the
- * boot screen only appears when the script that dismisses it will actually run.
+/* Runs in <head> before the page paints. The boot screen plays once per tab session:
+ * if this tab has already booted, the overlay is never shown (and never flashes).
  */
-document.documentElement.classList.add("js");
-document.documentElement.classList.add("booting");
+try {
+  if (!sessionStorage.getItem("cd-booted")) {
+    document.documentElement.classList.add("boot-pending", "booting");
+  }
+} catch (err) {
+  // storage blocked: skip the boot screen rather than risk it never closing
+}

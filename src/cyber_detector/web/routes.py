@@ -15,6 +15,11 @@ def index() -> str:
     return render_template("index.html", catalog=ATTACK_CATALOG)
 
 
+@bp.get("/tools")
+def tools() -> str:
+    return render_template("tools.html")
+
+
 @bp.get("/health")
 def health():
     """Reports that the server is up (for monitoring and tests)."""

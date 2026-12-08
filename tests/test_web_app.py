@@ -4,13 +4,13 @@ import pytest
 
 pytest.importorskip("flask")
 
-from cyber_detector.web import create_app  # noqa: E402
+from tests.conftest import make_app, sign_in  # noqa: E402
 
 
-@pytest.fixture
-def client():
-    app = create_app({"TESTING": True})
-    return app.test_client()
+def signed_in(app):
+    c = app.test_client()
+    sign_in(c)
+    return c
 
 
 def test_health_returns_ok_json(client):
@@ -26,23 +26,23 @@ def test_index_renders_html(client):
 
 
 def test_unknown_path_is_404(client):
-    assert client.get("/yok-boyle-bir-sayfa").status_code == 404
+    assert client.get("/no-such-page").status_code == 404
 
 
 def test_factory_returns_independent_apps():
-    a = create_app({"TESTING": True})
-    b = create_app({"TESTING": True})
+    a = make_app()
+    b = make_app()
     assert a is not b
 
 
 def test_test_config_overrides_defaults():
-    app = create_app({"SECRET_KEY": "sabit"})
-    assert app.config["SECRET_KEY"] == "sabit"
+    app = make_app(SECRET_KEY="fixed")
+    assert app.config["SECRET_KEY"] == "fixed"
 
 
 def test_secret_key_is_random_when_not_configured(monkeypatch):
     monkeypatch.delenv("CYBER_SECRET_KEY", raising=False)
-    assert create_app().config["SECRET_KEY"] != create_app().config["SECRET_KEY"]
+    assert make_app().config["SECRET_KEY"] != make_app().config["SECRET_KEY"]
 
 
 def test_status_endpoint_returns_snapshot(client):
@@ -55,7 +55,7 @@ def test_status_endpoint_returns_snapshot(client):
 
 
 def test_autostart_starts_background_thread():
-    app = create_app({"DETECTION_AUTOSTART": True, "DETECTION_EVENTS": 200})
+    app = make_app(DETECTION_AUTOSTART=True, DETECTION_EVENTS=200)
     service = app.extensions["detection"]
     try:
         assert service.running
@@ -75,11 +75,11 @@ def test_alerts_endpoint_is_empty_before_any_tick(client):
 
 
 def test_alerts_endpoint_returns_new_alerts_after_ticks():
-    app = create_app({"TESTING": True, "DETECTION_EVENTS": 2_000, "DETECTION_SPEED": 1000.0})
+    app = make_app(DETECTION_EVENTS=2_000, DETECTION_SPEED=1000.0)
     service = app.extensions["detection"]
     for _ in range(1_000):
         service.tick()
-    client = app.test_client()
+    client = signed_in(app)
     everything = client.get("/api/alerts").get_json()
     assert everything and everything[0]["id"] == 0
     last = everything[-1]["id"]
@@ -96,18 +96,18 @@ def test_status_top_parameter_is_clamped(client):
 
 def test_log_starts_at_the_configured_time():
     start = 1_800_000_000.0
-    app = create_app({"TESTING": True, "DETECTION_EVENTS": 100, "DETECTION_START": start})
-    data = app.test_client().get("/api/status").get_json()
+    app = make_app(DETECTION_EVENTS=100, DETECTION_START=start)
+    data = signed_in(app).get("/api/status").get_json()
     assert start <= data["start_time"] <= start + 600  # first event lands inside the log window
 
 
 def test_log_starts_now_by_default():
     before = time.time()
-    app = create_app({"TESTING": True, "DETECTION_EVENTS": 100})
-    data = app.test_client().get("/api/status").get_json()
+    app = make_app(DETECTION_EVENTS=100)
+    data = signed_in(app).get("/api/status").get_json()
     assert before <= data["start_time"] <= time.time() + 600
 
 
 def test_status_reports_replay_speed():
-    app = create_app({"TESTING": True, "DETECTION_SPEED": 40.0})
-    assert app.test_client().get("/api/status").get_json()["speed"] == pytest.approx(40.0)
+    app = make_app(DETECTION_SPEED=40.0)
+    assert signed_in(app).get("/api/status").get_json()["speed"] == pytest.approx(40.0)
