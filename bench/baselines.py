@@ -149,7 +149,7 @@ class StringKeyPortScanDetector:
                     event.dst_ip,
                     event.timestamp,
                     config.SEVERITY["PORT_SCAN"],
-                    f"{fan_out} farklı port / {self.graph.window:g} sn",
+                    f"{fan_out} distinct ports / {self.graph.window:g} s",
                 )
             ]
         return []

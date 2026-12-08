@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Cyber Detector{% endblock %}
+{% block content %}
+  <main class="auth-wrap">
+    <section class="panel auth-card" aria-labelledby="login-title">
+      <div class="brand brand-center">
+        <svg class="logo" viewBox="0 0 16 16" width="44" height="44" aria-hidden="true">
+          <rect x="1" y="1" width="6" height="6" class="on"/>
+          <rect x="9" y="1" width="6" height="6" class="off"/>
+          <rect x="1" y="9" width="6" height="6" class="off"/>
+          <rect x="9" y="9" width="6" height="6" class="on"/>
+        </svg>
+        <h1 id="login-title">Sign in</h1>
+        <p class="sub">Real-time cyberattack detection</p>
+      </div>
+
+      <form method="post" action="{{ url_for('auth.login') }}" class="auth-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" value="{{ username }}"
+               autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password"
+               autocomplete="current-password" required>
+
+        <p class="form-error" role="alert" {% if not error %}hidden{% endif %}>{{ error }}</p>
+
+        <button type="submit" class="btn">Sign in</button>
+      </form>
+
+      <p class="hint auth-note">Failed sign-ins are watched by the detection engine itself.
+        Repeated failures lock your address for a few minutes.</p>
+    </section>
+  </main>
+{% endblock %}

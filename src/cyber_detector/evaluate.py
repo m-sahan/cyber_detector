@@ -55,16 +55,16 @@ class Evaluation:
 
     def summary(self) -> str:
         lines = [
-            f"Yakalanan saldırı (TP) : {self.true_positives}",
-            f"Kaçırılan (FN)         : {self.false_negatives}",
-            f"Yanlış alarm (FP)      : {self.false_positives}",
+            f"Detected attacks (TP) : {self.true_positives}",
+            f"Missed (FN)           : {self.false_negatives}",
+            f"False alarms (FP)     : {self.false_positives}",
             f"Precision              : {self.precision:.2%}",
             f"Recall                 : {self.recall:.2%}",
-            f"Ortalama gecikme       : {self.mean_latency:.2f} sn",
+            f"Mean latency          : {self.mean_latency:.2f} s",
         ]
-        lines += [f"  KAÇIRILDI: {m.attack_type} {m.src_ip} -> {m.dst_ip}" for m in self.missed]
+        lines += [f"  MISSED: {m.attack_type} {m.src_ip} -> {m.dst_ip}" for m in self.missed]
         lines += [
-            f"  YANLIŞ ALARM: {a.attack_type} {a.src_ip} ({a.detail})" for a in self.false_alarms
+            f"  FALSE ALARM: {a.attack_type} {a.src_ip} ({a.detail})" for a in self.false_alarms
         ]
         return "\n".join(lines)
 

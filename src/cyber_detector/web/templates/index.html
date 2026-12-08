@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Real-Time Cyberattack Detection{% endblock %}
+{% block boot_wait %}data{% endblock %}
+{% block content %}
+  {% set active = "dashboard" %}
+  {% set heading = "Real-time cyberattack detection" %}
+  {% set subheading = "Hash tables, graphs and tries, built from scratch" %}
+  {% set show_conn = true %}
+  {% include "_header.html" %}
+
+  <dl class="figures">
+    <div><dt>Current time</dt><dd id="fig-now">–</dd><small id="fig-now-sub"></small></div>
+    <div><dt>Log time</dt><dd id="fig-clock">–</dd><small id="fig-clock-sub"></small></div>
+    <div><dt>Events processed</dt><dd><span id="fig-processed">–</span> <small id="fig-total"></small></dd></div>
+    <div><dt>Alerts</dt><dd id="fig-alerts">–</dd></div>
+    <div><dt>Ingest rate</dt><dd><span id="fig-rate">–</span> <small>events/s</small></dd></div>
+  </dl>
+
+  <section class="panel timeline" aria-labelledby="tl-title">
+    <h2 id="tl-title">Alert timeline</h2>
+    <p class="hint">One lane per attack type. A mark's position is the alert's log time, in minutes and seconds from the start. The traffic is synthetic and replayed from the moment the server started.</p>
+    <div id="timeline" role="img" aria-label="Alert timeline"></div>
+  </section>
+
+  {% if g.user.role == "admin" %}
+  <section class="panel simulator" aria-labelledby="sim-title">
+    <h2 id="sim-title">Attack simulator</h2>
+    <p class="hint">Sends a burst of synthetic traffic into the stream a moment ahead of the log clock. The real detectors catch it, nothing is faked. Admins only.</p>
+    <div class="sim-buttons" id="sim-buttons"></div>
+    <p id="sim-status" class="sim-status" role="status" aria-live="polite"></p>
+  </section>
+  {% endif %}
+
+  <div class="columns">
+    <section class="panel" aria-labelledby="feed-title">
+      <h2 id="feed-title">Latest alerts</h2>
+      <ol id="feed" class="feed"></ol>
+      <p id="feed-empty" class="empty">No alerts yet. Traffic looks normal.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="talkers-title">
+      <h2 id="talkers-title">Top talkers</h2>
+      <table class="talkers">
+        <thead>
+          <tr><th scope="col">IP address</th><th scope="col" class="num">Requests</th><th scope="col" class="num">Failed</th></tr>
+        </thead>
+        <tbody id="talkers"></tbody>
+      </table>
+      <p class="hint">Top-k with our own heap: O(n log k).</p>
+    </section>
+  </div>
+
+  <script type="application/json" id="catalog">{{ catalog|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  {% if g.user.role == "admin" %}<script src="{{ url_for('static', filename='js/simulator.js') }}"></script>{% endif %}
+{% endblock %}

@@ -11,7 +11,7 @@ from cyber_detector.generator import LogGenerator
 def test_render_without_alerts_says_traffic_is_normal():
     state = DemoState(0.0, 0.0, 10.0, 0, 100, 0.0, DetectionEngine())
     text = render(state, color=False)
-    assert "henüz alarm yok" in text
+    assert "no alerts yet" in text
     assert "\033[" not in text  # renk kapalıyken ANSI kodu yok
 
 

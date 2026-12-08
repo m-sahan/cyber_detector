@@ -31,8 +31,8 @@ def test_signature_alert_and_cooldown():
 
 def test_blacklist_exact_ip_and_subnet():
     det = BlacklistDetector(ips=["1.1.1.1"], subnets=["45.155.205.0/24"])
-    assert det.reason("1.1.1.1") == "kara listedeki IP"
-    assert det.reason("45.155.205.77") == "kara listedeki ağ 45.155.205.0/24"
+    assert det.reason("1.1.1.1") == "blacklisted IP"
+    assert det.reason("45.155.205.77") == "blacklisted network 45.155.205.0/24"
     assert det.reason("45.155.206.1") is None
 
 

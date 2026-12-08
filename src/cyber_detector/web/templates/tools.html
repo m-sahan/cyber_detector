@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Tools · Cyber Detector{% endblock %}
+{% block content %}
+  {% set active = "tools" %}
+  {% set heading = "Tools" %}
+  {% set subheading = "Ask the data structures directly" %}
+  {% set show_conn = false %}
+  {% include "_header.html" %}
+
+  <div class="tools">
+    <section class="panel" aria-labelledby="ip-title">
+      <h2 id="ip-title">IP lookup</h2>
+      <p class="hint">Checks an address against the blacklist. Single addresses live in a hash table, whole networks in a trie, so a /24 costs one node instead of 256 entries.</p>
+      <form id="ip-form" class="tool-form" novalidate>
+        <label for="ip-input">IPv4 address</label>
+        <div class="tool-row">
+          <input id="ip-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="185.220.101.57" required>
+          <button class="btn" type="submit">Look up</button>
+        </div>
+      </form>
+      <div id="ip-result" class="result" role="status" aria-live="polite" hidden></div>
+      <p class="hint try">Try: <button type="button" class="chip" data-ip="203.0.113.66">203.0.113.66</button> <button type="button" class="chip" data-ip="185.220.101.57">185.220.101.57</button> <button type="button" class="chip" data-ip="10.0.0.12">10.0.0.12</button></p>
+    </section>
+
+    <section class="panel" aria-labelledby="scan-title">
+      <h2 id="scan-title">Payload scan</h2>
+      <p class="hint">Looks for known attack signatures in one pass with an Aho-Corasick automaton, ignoring letter case, so <code>UnIoN SeLeCt</code> does not slip through.</p>
+      <form id="scan-form" class="tool-form" novalidate>
+        <label for="scan-input">Request path or body</label>
+        <textarea id="scan-input" rows="3" maxlength="2000" spellcheck="false" placeholder="/products?id=5 UNION SELECT password FROM users" required></textarea>
+        <button class="btn" type="submit">Scan</button>
+      </form>
+      <div id="scan-result" class="result" role="status" aria-live="polite" hidden></div>
+      <p class="hint try">Try: <button type="button" class="chip" data-payload="/login?user=admin' OR 1=1 --">SQL injection</button> <button type="button" class="chip" data-payload="/search?q=&lt;script&gt;alert(1)&lt;/script&gt;">XSS</button> <button type="button" class="chip" data-payload="/static/../../etc/passwd">Path traversal</button> <button type="button" class="chip" data-payload="/products?page=2">Clean request</button></p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="bl-title">
+    <h2 id="bl-title">What is on the blacklist</h2>
+    <p class="hint">Example ranges from the documentation blocks, not real threat data.</p>
+    <p id="bl-body" class="mono-list">Loading…</p>
+  </section>
+{% endblock %}
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/tools.js') }}"></script>
+{% endblock %}

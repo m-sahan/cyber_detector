@@ -107,4 +107,20 @@ def test_cli_generate_then_detect(tmp_path, capsys):
     main(["generate", "--events", "2000", "--out", str(tmp_path)])
     main(["detect", "--input", str(tmp_path / "events.csv"), "--profile"])
     out = capsys.readouterr().out
-    assert "BRUTE_FORCE" in out and "Dedektör başına süre" in out
+    assert "BRUTE_FORCE" in out and "Time per detector" in out
+
+
+def test_record_alert_updates_heap_history_and_counter():
+    engine = DetectionEngine()
+    alert = Alert(
+        timestamp=10.0,
+        attack_type="BRUTE_FORCE",
+        src_ip="10.0.0.9",
+        dst_ip="10.0.0.1",
+        severity=3,
+        detail="x",
+    )
+    engine.record_alert(alert)
+    assert engine.history == [alert]
+    assert engine.stats.alerts == 1
+    assert engine.alerts.pop() == alert

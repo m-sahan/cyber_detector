@@ -81,11 +81,19 @@ class DetectionEngine:
             else:
                 raised += det.process(event)
         for alert in raised:
-            self.alerts.push(alert)
-            self.history.append(alert)
+            self.record_alert(alert)
         self.stats.events += 1
-        self.stats.alerts += len(raised)
         return raised
+
+    def record_alert(self, alert: Alert) -> None:
+        """Files an alert in the priority heap, the history and the counters.
+
+        ``process`` uses this for alerts its own detectors raise. Callers outside the
+        engine, such as the web login guard, use it for alerts raised elsewhere.
+        """
+        self.alerts.push(alert)
+        self.history.append(alert)
+        self.stats.alerts += 1
 
     def run(
         self,

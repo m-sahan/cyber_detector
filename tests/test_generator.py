@@ -53,3 +53,11 @@ def test_csv_round_trip(tmp_path: Path):
     path = tmp_path / "events.csv"
     write_events(events, path)
     assert list(read_events(path)) == events
+
+
+def test_start_time_shifts_the_whole_log_without_changing_its_shape():
+    base = LogGenerator(seed=7, start_time=1_000_000.0).generate(300)
+    moved = LogGenerator(seed=7, start_time=1_000_500.0).generate(300)
+    assert len(base) == len(moved)
+    pairs = zip(base, moved, strict=True)
+    assert all(abs((m.timestamp - b.timestamp) - 500.0) < 0.002 for b, m in pairs)
